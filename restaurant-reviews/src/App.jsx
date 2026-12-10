@@ -75,7 +75,11 @@ export default function App() {
   const boot = useCallback(async () => {
     if (!configured) return;
     try {
-      const who = await signInAndWho();
+      // If the database doesn't answer in 12s, show a message instead of a blank screen.
+      const who = await Promise.race([
+        signInAndWho(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000)),
+      ]);
       if (!who) {
         setStatus('join');
         return;
@@ -219,7 +223,11 @@ export default function App() {
     return (
       <div className="center-screen">
         <h1 className="wordmark">{APP_NAME}</h1>
-        <p>Couldn't sign in: {bootError}</p>
+        {bootError === 'timeout' || /fetch|network/i.test(bootError || '') ? (
+          <p>The list isn't answering right now. It's usually back within a few minutes.</p>
+        ) : (
+          <p>Couldn't sign in: {bootError}</p>
+        )}
         <button className="btn primary" onClick={() => window.location.reload()}>
           Try again
         </button>
